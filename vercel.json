@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/projects", "destination": "/api/projects" },
+    { "source": "/projects/", "destination": "/api/projects" }
+  ]
+}
