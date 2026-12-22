@@ -41,3 +41,12 @@ test('compressed secret is supported, invalid compression fails closed, timeline
  assert.doesNotMatch(handle('GET',null,compressed).body,/Payment plan/);
  assert.equal(handle('POST',{code:'fixture'},'gzip:invalid').status,403);
 });
+test('onboarding checklist remains gated and escapes project-specific instructions',()=>{
+ const visual=JSON.stringify([{code:'fixture',markdown:'# Terms',presentation:{onboarding:{title:'Get started',groups:[{title:'Access',items:[{title:'Shop platform',detail:'<img src=x onerror=alert(1)>'}]}],note:'No passwords'}}}]);
+ const body=handle('POST',{code:'fixture'},visual).body;
+ assert.match(body,/id="getting-started"/);
+ assert.match(body,/Shop platform/);
+ assert.match(body,/&lt;img src=x/);
+ assert.doesNotMatch(body,/<img src=x/);
+ assert.doesNotMatch(handle('GET',null,visual).body,/Shop platform/);
+});

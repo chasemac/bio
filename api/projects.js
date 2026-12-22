@@ -71,6 +71,11 @@ function paymentTimeline(value) {
     '<p class="small-note">'+text(value.invoiceNote)+'</p><p class="small-note">'+text(value.releaseNote)+'</p></section>';
 }
 
+function onboardingChecklist(value) {
+  if (!value || !Array.isArray(value.groups)) return '';
+  return '<section class="onboarding-card" id="getting-started"><p class="eyebrow">Getting started</p><h2>'+text(value.title)+'</h2><p>'+text(value.intro)+'</p><div class="onboarding-grid">'+value.groups.slice(0,4).map(group=>'<section class="onboarding-group"><h3>'+text(group.title)+'</h3><ul>'+ (Array.isArray(group.items)?group.items.slice(0,10).map(item=>'<li><span aria-hidden="true" class="check-mark">✓</span><div><b>'+text(item.title)+'</b><p>'+text(item.detail)+'</p></div></li>').join(''):'')+'</ul></section>').join('')+'</div><p class="onboarding-note">'+text(value.note)+'</p></section>';
+}
+
 function visualProposal(presentation, markdown) {
   const p = presentation || {};
   const comparisons = Array.isArray(p.comparisons) ? p.comparisons.slice(0,8) : [];
@@ -86,7 +91,7 @@ function visualProposal(presentation, markdown) {
   return '<article class="proposal visual-proposal"><a class="back-link" href="/projects">← Projects</a><div class="pitch-hero"><p class="eyebrow">' + text(p.eyebrow) + '</p><h1>' + text(p.title) + '</h1><p class="pitch-lede">' + text(p.intro) + '</p>' +
     '<div class="priority-grid">' + priorities.map((item,index)=>'<div><span>0'+(index+1)+'</span><b>'+text(item.title)+'</b><p>'+text(item.detail)+'</p></div>').join('') + '</div><a href="#investment" class="button">View investment ↓</a></div>' +
     '<h2 class="pitch-heading">What I’d improve</h2>' + comparisons.map((card,index)=>'<section class="visual-card"><div class="visual-heading"><span class="visual-number">'+String(index+1).padStart(2,'0')+'</span><div><h3>'+text(card.title)+'</h3><p>'+text(card.summary)+'</p></div></div><div class="compare-grid">'+evidence(card)+'<figure class="concept"><span class="visual-label">Design direction · mockup</span>'+mockup(card.mock, p.art || {})+'<figcaption>'+text(card.conceptCaption)+'</figcaption></figure></div></section>').join('') +
-    '<section class="investment" id="investment"><p class="eyebrow">Investment</p><h2>Choose your starting point.</h2><div class="package-grid">'+packages.map(item=>'<article class="package'+(item.highlight?' package-featured':'')+'"><h3>'+text(item.title)+'</h3><strong class="package-price">'+text(item.price)+'</strong><span>'+text(item.unit)+'</span><p>'+text(item.detail)+'</p></article>').join('')+'</div><p class="small-note">'+text(p.priceNote)+'</p></section>' + paymentTimeline(p.payments) +
+    '<section class="investment" id="investment"><p class="eyebrow">Investment</p><h2>Choose your starting point.</h2><div class="package-grid">'+packages.map(item=>'<article class="package'+(item.highlight?' package-featured':'')+'"><h3>'+text(item.title)+'</h3><strong class="package-price">'+text(item.price)+'</strong><span>'+text(item.unit)+'</span><p>'+text(item.detail)+'</p></article>').join('')+'</div><p class="small-note">'+text(p.priceNote)+'</p></section>' + paymentTimeline(p.payments) + onboardingChecklist(p.onboarding) +
     '<section class="support-card"><p class="eyebrow">After launch</p><h2>'+text(p.supportTitle)+'</h2><p>'+text(p.supportIntro)+'</p><ul>'+ (Array.isArray(p.supportItems)?p.supportItems.slice(0,8).map(item=>'<li>'+text(item)+'</li>').join(''):'')+'</ul></section>' +
     '<details class="scope-details"><summary>Full project scope, timeline and terms</summary><div class="scope-content">'+proposal(markdown)+'</div></details><div class="proposal-next"><p>'+text(p.closing)+'</p>'+contactLinks(p.contact)+'</div></article>';
 }
