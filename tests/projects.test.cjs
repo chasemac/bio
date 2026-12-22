@@ -8,3 +8,13 @@ test('POST works for a matching form string and parsed body, case insensitive',(
 test('other code only gets own proposal',()=>{const r=handle('POST',{code:'other'},records);assert.match(r.body,/Different recipient/);assert.doesNotMatch(r.body,/Confidential fixture/);});
 test('fails closed without data and rejects non-form methods',()=>{assert.equal(handle('POST',{code:'fixture'},'invalid').status,403);assert.equal(handle('PUT',null,records).status,405);});
 test('proposal is not cached or indexed, no cross-origin resources',()=>{assert.match(headers['Cache-Control'],/no-store/);assert.match(headers['X-Robots-Tag'],/noindex/);assert.match(headers['Content-Security-Policy'],/frame-ancestors 'none'/);});
+test('visual proposal is gated, escapes content and rejects arbitrary image URLs',()=>{
+ const visual = JSON.stringify([{code:'fixture',markdown:'# Full terms',presentation:{title:'<script>private</script>',comparisons:[{image:'https://outside.test/a.webp',mock:{title:'<img>'},evidence:'Current observation'}],packages:[]}}]);
+ assert.doesNotMatch(handle('GET',null,visual).body,/Current observation/);
+ assert.doesNotMatch(handle('POST',{code:'wrong'},visual).body,/Current observation/);
+ const body=handle('POST',{code:'fixture'},visual).body;
+ assert.match(body,/&lt;script&gt;private/);
+ assert.match(body,/Current observation/);
+ assert.match(body,/<details/);
+ assert.doesNotMatch(body,/https:\/\/outside\.test|<script>/);
+});
