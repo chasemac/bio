@@ -18,3 +18,15 @@ test('visual proposal is gated, escapes content and rejects arbitrary image URLs
  assert.match(body,/<details/);
  assert.doesNotMatch(body,/https:\/\/outside\.test|<script>/);
 });
+test('contact details appear only for the matching proposal, valid email/telephone links',()=>{
+ const visual=JSON.stringify([{code:'fixture',markdown:'# Full terms',presentation:{title:'Fixture',contact:{email:'owner@example.test',phone:'+15550001234',phoneLabel:'555.000.1234'}}}]);
+ const body=handle('POST',{code:'fixture'},visual).body;
+ assert.match(body,/href="mailto:owner@example.test"/);
+ assert.match(body,/href="tel:\+15550001234"/);
+ assert.match(body,/555\.000\.1234/);
+ assert.doesNotMatch(body,/href="\/#contact"/);
+ assert.doesNotMatch(handle('GET',null,visual).body,/owner@example.test|555\.000\.1234/);
+ assert.doesNotMatch(handle('POST',{code:'wrong'},visual).body,/owner@example.test|555\.000\.1234/);
+ const malformed=JSON.stringify([{code:'fixture',markdown:'# Terms',presentation:{contact:{email:'bad"onclick="alert(1)',phone:'javascript:alert(1)'}}}]);
+ assert.doesNotMatch(handle('POST',{code:'fixture'},malformed).body,/onclick|javascript:alert/);
+});
