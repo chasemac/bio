@@ -34,13 +34,48 @@ function proposal(markdown) {
   return output + (list ? '</ul>' : '') + (section ? '</section>' : '');
 }
 
+function text(value) { return escapeHtml(typeof value === 'string' ? value : ''); }
+function safeImage(value) { return typeof value === 'string' && /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : ''; }
+function mockup(mock, art = {}) {
+  const m = mock || {};
+  const products = Array.isArray(m.products) ? m.products.slice(0,4) : [];
+  const tabs = Array.isArray(m.tabs) ? m.tabs.slice(0,5) : [];
+  const type = ['browser','phone','search'].includes(m.type) ? m.type : 'browser';
+  return '<div class="mock-frame mock-' + type + '" role="img" aria-label="' + text(m.alt || 'Conceptual interface mockup') + '">' +
+    '<div class="mock-top"><span class="mock-dots" aria-hidden="true">● ● ●</span><span>' + text(m.address) + '</span><span aria-hidden="true">⋮</span></div>' +
+    '<div class="mock-brand">' + text(m.brand) + '</div><div class="mock-hero"><span class="mock-eyebrow">' + text(m.eyebrow) + '</span><strong>' + text(m.title) + '</strong><p>' + text(m.description) + '</p>' +
+    (m.cta ? '<span class="mock-cta">' + text(m.cta) + '</span>' : '') + '</div>' +
+    (products.length ? '<div class="mock-products">' + products.map((item) => '<div class="mock-product">' + (typeof item.photo==='string' && Object.prototype.hasOwnProperty.call(art,item.photo) && safeImage(art[item.photo]) ? '<div class="mock-art mock-photo"><img src="' + safeImage(art[item.photo]) + '" alt="" loading="lazy"></div>' : '<div class="mock-art mock-art-' + (['bottle','lipstick','jar'].includes(item.shape) ? item.shape : 'bottle') + '"><i aria-hidden="true"></i></div>') + '<b>' + text(item.name) + '</b><span>' + text(item.detail) + '</span></div>').join('') + '</div>' : '') +
+    (tabs.length ? '<div class="mock-tabs">' + tabs.map(tab => '<span>' + text(tab) + '</span>').join('') + '</div>' : '') + '</div>';
+}
+
+function visualProposal(presentation, markdown) {
+  const p = presentation || {};
+  const comparisons = Array.isArray(p.comparisons) ? p.comparisons.slice(0,8) : [];
+  const packages = Array.isArray(p.packages) ? p.packages.slice(0,5) : [];
+  const priorities = Array.isArray(p.priorities) ? p.priorities.slice(0,4) : [];
+  function evidence(card) {
+    // Only an embedded WebP supplied by the trusted project record. Never arbitrary URLs.
+    const screenshot = safeImage(card.image);
+    return '<figure class="evidence"><span class="visual-label">' + (screenshot ? 'Current experience · actual capture' : 'Current discovery · verified context') + '</span>' +
+      (screenshot ? '<img src="' + screenshot + '" alt="' + text(card.alt) + '" loading="lazy" decoding="async">' : '<p>' + text(card.evidence) + '</p>') +
+      '<figcaption>' + text(card.caption || card.evidence) + '</figcaption></figure>';
+  }
+  return '<article class="proposal visual-proposal"><a class="back-link" href="/projects">← Projects</a><div class="pitch-hero"><p class="eyebrow">' + text(p.eyebrow) + '</p><h1>' + text(p.title) + '</h1><p class="pitch-lede">' + text(p.intro) + '</p>' +
+    '<div class="priority-grid">' + priorities.map((item,index)=>'<div><span>0'+(index+1)+'</span><b>'+text(item.title)+'</b><p>'+text(item.detail)+'</p></div>').join('') + '</div><a href="#investment" class="button">View investment ↓</a></div>' +
+    '<h2 class="pitch-heading">What I’d improve</h2>' + comparisons.map((card,index)=>'<section class="visual-card"><div class="visual-heading"><span class="visual-number">'+String(index+1).padStart(2,'0')+'</span><div><h3>'+text(card.title)+'</h3><p>'+text(card.summary)+'</p></div></div><div class="compare-grid">'+evidence(card)+'<figure class="concept"><span class="visual-label">Design direction · mockup</span>'+mockup(card.mock, p.art || {})+'<figcaption>'+text(card.conceptCaption)+'</figcaption></figure></div></section>').join('') +
+    '<section class="investment" id="investment"><p class="eyebrow">Investment</p><h2>Choose your starting point.</h2><div class="package-grid">'+packages.map(item=>'<article class="package'+(item.highlight?' package-featured':'')+'"><h3>'+text(item.title)+'</h3><strong class="package-price">'+text(item.price)+'</strong><span>'+text(item.unit)+'</span><p>'+text(item.detail)+'</p></article>').join('')+'</div><p class="small-note">'+text(p.priceNote)+'</p></section>' +
+    '<section class="support-card"><p class="eyebrow">After launch</p><h2>'+text(p.supportTitle)+'</h2><p>'+text(p.supportIntro)+'</p><ul>'+ (Array.isArray(p.supportItems)?p.supportItems.slice(0,8).map(item=>'<li>'+text(item)+'</li>').join(''):'')+'</ul></section>' +
+    '<details class="scope-details"><summary>Full project scope, timeline and terms</summary><div class="scope-content">'+proposal(markdown)+'</div></details><div class="proposal-next"><p>'+text(p.closing)+'</p><a class="button" href="/#contact">Let’s talk about your project →</a></div></article>';
+}
+
 const headers = {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'private, no-store, max-age=0',
   'X-Robots-Tag': 'noindex, nofollow, noarchive',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
 
 function page(content, title = 'Projects') {
@@ -61,7 +96,7 @@ function handle(method, body, records) {
   if (method === 'GET' || method === 'HEAD') return { status: 200, body: gate() };
   if (method !== 'POST') return { status: 405, body: gate() };
   const project = matchingProject(records, codeFromBody(body));
-  return project ? { status:200, body:page('<article class="proposal"><a class="back-link" href="/projects">← Projects</a><p class="eyebrow">Prepared for you</p>' + proposal(project.markdown) + '<p class="proposal-next"><a class="button" href="/#contact">Let’s talk about your project →</a></p></article>', 'Project proposal') } : { status: 403, body: gate(true) };
+  return project ? { status:200, body:page(project.presentation ? visualProposal(project.presentation, project.markdown) : '<article class="proposal"><a class="back-link" href="/projects">← Projects</a><p class="eyebrow">Prepared for you</p>' + proposal(project.markdown) + '<p class="proposal-next"><a class="button" href="/#contact">Let’s talk about your project →</a></p></article>', 'Project proposal') } : { status: 403, body: gate(true) };
 }
 
 function handler(req, res) {

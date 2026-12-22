@@ -24,3 +24,75 @@
 .back-link{display:inline-block;margin-bottom:1.8rem;font-size:.9rem}
 @media(max-width:400px){.portal-bar nav{gap:.7rem}.portal{width:calc(100% - 1.5rem)}.gate{margin:0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Proposal presentation. The template contains no client-specific data. */
+.visual-proposal{max-width:880px}
+.pitch-hero{padding:clamp(1.25rem,5vw,2.8rem);border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-elevated);box-shadow:var(--shadow);margin-bottom:2.5rem}
+.pitch-hero h1{max-width:15ch;font-size:clamp(2.5rem,7vw,4.8rem)}
+.pitch-lede{font-size:clamp(1rem,2vw,1.25rem);color:var(--muted);max-width:62ch}
+.priority-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:1.5rem 0}
+.priority-grid>div{padding:1rem;border-top:1px solid var(--line)}
+.priority-grid span{font-weight:700;color:var(--kicker);font-size:.8rem;display:block}
+.priority-grid b{display:block;font-size:1.05rem;margin-top:.3rem}
+.priority-grid p{font-size:.9rem;line-height:1.45;color:var(--muted);margin:.35rem 0}
+.pitch-heading,.investment h2,.support-card h2{font-size:clamp(1.8rem,4vw,2.7rem)}
+.visual-card{margin:1.25rem 0 2rem;border:1px solid var(--line);background:var(--bg-elevated);padding:clamp(1rem,4vw,1.7rem);border-radius:var(--radius)}
+.visual-heading{display:flex;gap:.8rem;align-items:start;margin-bottom:1.1rem}
+.visual-number{border-radius:50%;min-width:2.2rem;height:2.2rem;display:grid;place-items:center;background:var(--pill-bg);color:var(--pill-text);font-size:.85rem;font-weight:750}
+.visual-heading h3{margin:0;font-size:clamp(1.4rem,3vw,2rem)}
+.visual-heading p{margin:.35rem 0 0;color:var(--muted);font-size:1rem}
+.compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem;align-items:start}
+.compare-grid figure{margin:0;min-width:0}
+.visual-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;font-weight:750;color:var(--kicker);display:block;margin:0 0 .55rem}
+.evidence img{width:100%;height:auto;border-radius:1rem;border:1px solid var(--line);display:block}
+.evidence figcaption,.concept figcaption{font-size:.85rem;color:var(--muted);line-height:1.5;margin-top:.5rem}
+.mock-frame{border-radius:1rem;border:1px solid #d5c3a5;background:#fff9ed;color:#2b2116;overflow:hidden;box-shadow:0 7px 20px #49311b16;text-align:left;font:normal .9rem/1.4 var(--font-body)}
+.mock-top{display:flex;gap:.5rem;align-items:center;justify-content:space-between;background:#e9deca;padding:.55rem .65rem;color:#56462d;font-size:.68rem;overflow-wrap:anywhere}
+.mock-dots{font-size:.52rem;color:#9b7846;white-space:nowrap}
+.mock-brand{font-family:var(--font-display);font-size:1rem;font-weight:700;padding:.65rem 1rem;color:#6d4a14;letter-spacing:.03em;border-bottom:1px solid #e8dabc}
+.mock-hero{background:linear-gradient(135deg,#e9c78a,#f9e9c9);padding:1.1rem 1rem}
+.mock-eyebrow{display:block;font-weight:750;text-transform:uppercase;font-size:.65rem;letter-spacing:.08em;color:#74451b}
+.mock-hero strong{display:block;font-family:var(--font-display);font-size:clamp(1.35rem,3vw,2.1rem);letter-spacing:-.035em;line-height:1.08;margin:.45rem 0}
+.mock-hero p{margin:.35rem 0 .7rem;font-size:.8rem;line-height:1.35}
+.mock-cta{display:inline-block;padding:.45rem .75rem;background:#342319;color:#fff7e8;border-radius:2rem;font-size:.73rem;font-weight:700}
+.mock-products{padding:.7rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.mock-product{border:1px solid #e8dabc;background:#fffdf6;border-radius:.65rem;padding:.55rem;min-width:0;font-size:.72rem}
+.mock-product b,.mock-product span{display:block;overflow-wrap:anywhere}
+.mock-product span{color:#795837;line-height:1.2;margin-top:.2rem}
+.mock-art{height:5.9rem;border-radius:.5rem;background:linear-gradient(145deg,#f2dfbc,#ead3ad);display:grid;place-items:center;margin-bottom:.4rem}
+.mock-art i{display:block;position:relative;border-radius:.5rem .5rem .35rem .35rem;width:1.9rem;height:3.7rem;background:linear-gradient(90deg,#2e2117,#74502c 50%,#362719);box-shadow:0 3px 5px #56351844}
+.mock-art i:before{content:"";position:absolute;top:-.43rem;left:.41rem;width:1.08rem;height:.55rem;background:#372a21;border-radius:.15rem}
+.mock-art i:after{content:"";position:absolute;top:.95rem;left:.17rem;right:.17rem;height:1.8rem;border-radius:.3rem;background:#d6ab55}
+.mock-art-lipstick i{width:1rem;height:3.5rem;background:linear-gradient(90deg,#ba5461,#ef8790,#b53e49);border-radius:.15rem}
+.mock-art-lipstick i:before{background:#2b231e;height:1.4rem;left:0;top:-.6rem;width:1rem}
+.mock-art-lipstick i:after{background:none}
+.mock-art-jar i{height:2.3rem;width:2.95rem;border-radius:.5rem;background:linear-gradient(90deg,#744528,#c89150,#6c472b)}
+.mock-art-jar i:before{width:2.95rem;height:.5rem;left:0;background:#2d231e}
+.mock-art-jar i:after{top:.65rem;height:1rem}
+.mock-tabs{display:flex;justify-content:space-around;gap:.2rem;border-top:1px solid #e8dabc;font-size:.65rem;font-weight:650;padding:.65rem .2rem;color:#633b16}
+.mock-search .mock-hero{background:#f5f1ea}
+.mock-search .mock-products{background:#fffdf6}
+.investment{margin-top:3rem;scroll-margin-top:5rem}
+.package-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin:1rem 0}
+.package{border:1px solid var(--line);padding:1rem;border-radius:1.15rem;background:var(--bg-elevated)}
+.package h3{margin:0;font-size:1.2rem}
+.package-price{display:block;font-size:clamp(1.6rem,3vw,2.3rem);color:var(--link);letter-spacing:-.06em;line-height:1.25;margin:.6rem 0 .15rem}
+.package>span,.small-note{font-size:.85rem;color:var(--muted)}
+.package p{font-size:.9rem;line-height:1.45}
+.package-featured{border:2px solid var(--focus);background:var(--mat)}
+.support-card{padding:clamp(1.15rem,4vw,2rem);border:1px solid var(--line);border-radius:var(--radius);margin:1.5rem 0;background:var(--bg-elevated)}
+.support-card h2{margin:.4rem 0}
+.support-card li{padding-bottom:.35rem}
+.scope-details{border:1px solid var(--line);border-radius:1rem;background:var(--bg-elevated);padding:1rem}
+.scope-details summary{cursor:pointer;font-weight:700;color:var(--link);padding:.4rem}
+.scope-content h1{font-size:1.65rem}
+.scope-content .proposal-card{box-shadow:none}
+.visual-proposal .proposal-next{padding:1.4rem;border-top:1px solid var(--line)}
+@media(max-width:650px){.compare-grid,.package-grid{grid-template-columns:1fr}.priority-grid{grid-template-columns:1fr;gap:0}.priority-grid>div{padding:.6rem 0}.evidence img,.mock-frame{max-width:440px;margin-inline:auto}.mock-hero strong{font-size:1.8rem}.package-featured{order:-1}}
+.mock-photo{overflow:hidden;background:#f4e4c8}
+.mock-photo img{height:100%;width:100%;object-fit:contain;display:block}
+@media(max-width:650px){.pitch-hero h1{font-size:clamp(2.05rem,8vw,3rem);max-width:19ch}.pitch-hero{padding:1.2rem}.priority-grid p{margin:.2rem 0}.priority-grid>div{display:grid;grid-template-columns:1.5rem 1fr;column-gap:.45rem}.priority-grid>div p{grid-column:2}.priority-grid b{margin:0}}
+.mock-photo{position:relative}
+.mock-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.visual-card{scroll-margin-top:5rem}
+@media(max-width:650px){.package-featured{order:0}}
