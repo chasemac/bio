@@ -1,11 +1,12 @@
 const { createHash, timingSafeEqual } = require('node:crypto');
+const { gunzipSync } = require('node:zlib');
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const hash = value => createHash('sha256').update(value).digest();
 
 function matchingProject(raw, code) {
   if (typeof code !== 'string' || !/^[a-z0-9-]{1,80}$/i.test(code.trim())) return null;
   let records;
-  try { records = JSON.parse(raw || '[]'); } catch { return null; }
+  try { const value = typeof raw === 'string' && raw.startsWith('gzip:') ? gunzipSync(Buffer.from(raw.slice(5), 'base64'), {maxOutputLength:256*1024}).toString('utf8') : raw; records = JSON.parse(value || '[]'); } catch { return null; }
   if (!Array.isArray(records)) return null;
   const digest = hash(code.trim().toLowerCase());
   return records.find(record => record && typeof record.code === 'string' &&
@@ -61,6 +62,15 @@ function contactLinks(contact) {
   return links.length ? '<div class="proposal-contact" aria-label="Contact details">' + links.join('') + '</div>' : '<a class="button" href="/#contact">Let’s talk about your project →</a>';
 }
 
+function paymentTimeline(value) {
+  if (!value || !Array.isArray(value.milestones)) return '';
+  const rows = items => (Array.isArray(items) ? items.slice(0,10) : []).map((step,index) =>
+    '<li><span class="pay-number">'+(index+1)+'</span><div><b>'+text(step.title)+'</b><p>'+text(step.when)+'</p></div><strong>'+text(step.amount)+'</strong></li>').join('');
+  return '<section class="payment-card" id="payment"><p class="eyebrow">Payment milestones</p><h2>'+text(value.title)+'</h2><p>'+text(value.intro)+'</p><div class="payment-summary"><span>'+text(value.beforeLabel)+'</span><strong>'+text(value.beforeAmount)+'</strong></div><ol class="payment-rows">'+rows(value.milestones)+'</ol><div class="payment-total"><b>Total project price</b><strong>'+text(value.total)+'</strong></div>'+
+    (Array.isArray(value.alternatives)?'<details class="payment-options"><summary>Payment schedule for website-only or apps-only</summary>'+value.alternatives.slice(0,3).map(a=>'<h3>'+text(a.title)+'</h3><ol class="payment-rows">'+rows(a.milestones)+'</ol><div class="payment-total"><b>Total</b><strong>'+text(a.total)+'</strong></div>').join('')+'</details>':'')+
+    '<p class="small-note">'+text(value.invoiceNote)+'</p><p class="small-note">'+text(value.releaseNote)+'</p></section>';
+}
+
 function visualProposal(presentation, markdown) {
   const p = presentation || {};
   const comparisons = Array.isArray(p.comparisons) ? p.comparisons.slice(0,8) : [];
@@ -76,7 +86,7 @@ function visualProposal(presentation, markdown) {
   return '<article class="proposal visual-proposal"><a class="back-link" href="/projects">← Projects</a><div class="pitch-hero"><p class="eyebrow">' + text(p.eyebrow) + '</p><h1>' + text(p.title) + '</h1><p class="pitch-lede">' + text(p.intro) + '</p>' +
     '<div class="priority-grid">' + priorities.map((item,index)=>'<div><span>0'+(index+1)+'</span><b>'+text(item.title)+'</b><p>'+text(item.detail)+'</p></div>').join('') + '</div><a href="#investment" class="button">View investment ↓</a></div>' +
     '<h2 class="pitch-heading">What I’d improve</h2>' + comparisons.map((card,index)=>'<section class="visual-card"><div class="visual-heading"><span class="visual-number">'+String(index+1).padStart(2,'0')+'</span><div><h3>'+text(card.title)+'</h3><p>'+text(card.summary)+'</p></div></div><div class="compare-grid">'+evidence(card)+'<figure class="concept"><span class="visual-label">Design direction · mockup</span>'+mockup(card.mock, p.art || {})+'<figcaption>'+text(card.conceptCaption)+'</figcaption></figure></div></section>').join('') +
-    '<section class="investment" id="investment"><p class="eyebrow">Investment</p><h2>Choose your starting point.</h2><div class="package-grid">'+packages.map(item=>'<article class="package'+(item.highlight?' package-featured':'')+'"><h3>'+text(item.title)+'</h3><strong class="package-price">'+text(item.price)+'</strong><span>'+text(item.unit)+'</span><p>'+text(item.detail)+'</p></article>').join('')+'</div><p class="small-note">'+text(p.priceNote)+'</p></section>' +
+    '<section class="investment" id="investment"><p class="eyebrow">Investment</p><h2>Choose your starting point.</h2><div class="package-grid">'+packages.map(item=>'<article class="package'+(item.highlight?' package-featured':'')+'"><h3>'+text(item.title)+'</h3><strong class="package-price">'+text(item.price)+'</strong><span>'+text(item.unit)+'</span><p>'+text(item.detail)+'</p></article>').join('')+'</div><p class="small-note">'+text(p.priceNote)+'</p></section>' + paymentTimeline(p.payments) +
     '<section class="support-card"><p class="eyebrow">After launch</p><h2>'+text(p.supportTitle)+'</h2><p>'+text(p.supportIntro)+'</p><ul>'+ (Array.isArray(p.supportItems)?p.supportItems.slice(0,8).map(item=>'<li>'+text(item)+'</li>').join(''):'')+'</ul></section>' +
     '<details class="scope-details"><summary>Full project scope, timeline and terms</summary><div class="scope-content">'+proposal(markdown)+'</div></details><div class="proposal-next"><p>'+text(p.closing)+'</p>'+contactLinks(p.contact)+'</div></article>';
 }

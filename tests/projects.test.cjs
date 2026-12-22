@@ -30,3 +30,14 @@ test('contact details appear only for the matching proposal, valid email/telepho
  const malformed=JSON.stringify([{code:'fixture',markdown:'# Terms',presentation:{contact:{email:'bad"onclick="alert(1)',phone:'javascript:alert(1)'}}}]);
  assert.doesNotMatch(handle('POST',{code:'fixture'},malformed).body,/onclick|javascript:alert/);
 });
+test('compressed secret is supported, invalid compression fails closed, timeline is private and escaped',()=>{
+ const {gzipSync}=require('node:zlib');
+ const data=JSON.stringify([{code:'fixture',markdown:'# Terms',presentation:{title:'Fixture',payments:{title:'Payment plan',milestones:[{title:'Start',when:'Scope <approved>',amount:'$500'}],total:'$500'}}}]);
+ const compressed='gzip:'+gzipSync(data).toString('base64');
+ const body=handle('POST',{code:'fixture'},compressed).body;
+ assert.match(body,/Payment plan/);
+ assert.match(body,/Scope &lt;approved&gt;/);
+ assert.match(body,/\$500/);
+ assert.doesNotMatch(handle('GET',null,compressed).body,/Payment plan/);
+ assert.equal(handle('POST',{code:'fixture'},'gzip:invalid').status,403);
+});
