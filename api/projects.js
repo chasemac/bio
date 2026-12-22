@@ -49,6 +49,18 @@ function mockup(mock, art = {}) {
     (tabs.length ? '<div class="mock-tabs">' + tabs.map(tab => '<span>' + text(tab) + '</span>').join('') + '</div>' : '') + '</div>';
 }
 
+function contactLinks(contact) {
+  const c = contact || {};
+  const links = [];
+  if (typeof c.email === 'string' && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(c.email)) {
+    links.push('<a class="button" href="mailto:' + escapeHtml(c.email) + '">Email ' + escapeHtml(c.email) + '</a>');
+  }
+  if (typeof c.phone === 'string' && /^\+[0-9]{7,15}$/.test(c.phone)) {
+    links.push('<a class="button button-secondary" href="tel:' + escapeHtml(c.phone) + '">Call ' + escapeHtml(c.phoneLabel || c.phone) + '</a>');
+  }
+  return links.length ? '<div class="proposal-contact" aria-label="Contact details">' + links.join('') + '</div>' : '<a class="button" href="/#contact">Let’s talk about your project →</a>';
+}
+
 function visualProposal(presentation, markdown) {
   const p = presentation || {};
   const comparisons = Array.isArray(p.comparisons) ? p.comparisons.slice(0,8) : [];
@@ -66,7 +78,7 @@ function visualProposal(presentation, markdown) {
     '<h2 class="pitch-heading">What I’d improve</h2>' + comparisons.map((card,index)=>'<section class="visual-card"><div class="visual-heading"><span class="visual-number">'+String(index+1).padStart(2,'0')+'</span><div><h3>'+text(card.title)+'</h3><p>'+text(card.summary)+'</p></div></div><div class="compare-grid">'+evidence(card)+'<figure class="concept"><span class="visual-label">Design direction · mockup</span>'+mockup(card.mock, p.art || {})+'<figcaption>'+text(card.conceptCaption)+'</figcaption></figure></div></section>').join('') +
     '<section class="investment" id="investment"><p class="eyebrow">Investment</p><h2>Choose your starting point.</h2><div class="package-grid">'+packages.map(item=>'<article class="package'+(item.highlight?' package-featured':'')+'"><h3>'+text(item.title)+'</h3><strong class="package-price">'+text(item.price)+'</strong><span>'+text(item.unit)+'</span><p>'+text(item.detail)+'</p></article>').join('')+'</div><p class="small-note">'+text(p.priceNote)+'</p></section>' +
     '<section class="support-card"><p class="eyebrow">After launch</p><h2>'+text(p.supportTitle)+'</h2><p>'+text(p.supportIntro)+'</p><ul>'+ (Array.isArray(p.supportItems)?p.supportItems.slice(0,8).map(item=>'<li>'+text(item)+'</li>').join(''):'')+'</ul></section>' +
-    '<details class="scope-details"><summary>Full project scope, timeline and terms</summary><div class="scope-content">'+proposal(markdown)+'</div></details><div class="proposal-next"><p>'+text(p.closing)+'</p><a class="button" href="/#contact">Let’s talk about your project →</a></div></article>';
+    '<details class="scope-details"><summary>Full project scope, timeline and terms</summary><div class="scope-content">'+proposal(markdown)+'</div></details><div class="proposal-next"><p>'+text(p.closing)+'</p>'+contactLinks(p.contact)+'</div></article>';
 }
 
 const headers = {
