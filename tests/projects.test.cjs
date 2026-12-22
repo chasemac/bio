@@ -1,0 +1,10 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {handle, headers} = require('../api/projects.js');
+const records = JSON.stringify([{code:'fixture',markdown:'# Confidential fixture\n\n## Scope\n\n- **Price**: $15\n- <script>alert(1)</script>'},{code:'other',markdown:'# Different recipient'}]);
+test('GET and HEAD do not leak proposal or code',()=> {for(const method of ['GET','HEAD']){const r=handle(method,null,records);assert.equal(r.status,200);assert.match(r.body,/Project code/);assert.doesNotMatch(r.body,/Confidential fixture|Different recipient|fixture/);}});
+test('bad or missing codes are indistinguishable',()=> {for(const code of ['', 'wrong', ['fixture'], 'fixture<script>', undefined]){const r=handle('POST',{code},records);assert.equal(r.status,403);assert.doesNotMatch(r.body,/Confidential fixture|Different recipient/);}});
+test('POST works for a matching form string and parsed body, case insensitive',()=>{for(const body of ['code=FIXTURE',{code:'fixture ' }]){const r=handle('POST',body,records);assert.equal(r.status,200);assert.match(r.body,/Confidential fixture/);assert.match(r.body,/<strong>Price<\/strong>/);assert.doesNotMatch(r.body,/<script>|Different recipient/);}});
+test('other code only gets own proposal',()=>{const r=handle('POST',{code:'other'},records);assert.match(r.body,/Different recipient/);assert.doesNotMatch(r.body,/Confidential fixture/);});
+test('fails closed without data and rejects non-form methods',()=>{assert.equal(handle('POST',{code:'fixture'},'invalid').status,403);assert.equal(handle('PUT',null,records).status,405);});
+test('proposal is not cached or indexed, no cross-origin resources',()=>{assert.match(headers['Cache-Control'],/no-store/);assert.match(headers['X-Robots-Tag'],/noindex/);assert.match(headers['Content-Security-Policy'],/frame-ancestors 'none'/);});
