@@ -1,5 +1,7 @@
 const { createHash, timingSafeEqual } = require('node:crypto');
 const { gunzipSync } = require('node:zlib');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const hash = value => createHash('sha256').update(value).digest();
 
@@ -50,11 +52,14 @@ function mockup(mock, art = {}) {
     (tabs.length ? '<div class="mock-tabs">' + tabs.map(tab => '<span>' + text(tab) + '</span>').join('') + '</div>' : '') + '</div>';
 }
 
-function contactLinks(contact) {
+function contactLinks(contact, discovery) {
   const c = contact || {};
   const links = [];
   if (typeof c.email === 'string' && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(c.email)) {
-    links.push('<a class="button" href="mailto:' + escapeHtml(c.email) + '">Email ' + escapeHtml(c.email) + '</a>');
+    if (discovery && typeof discovery.subject === 'string') {
+      links.push('<a class="button" href="mailto:' + escapeHtml(c.email) + '?subject=' + encodeURIComponent(discovery.subject) + '">' + text(discovery.label) + '</a>');
+    }
+    links.push('<a class="button'+(discovery?' button-secondary':'')+'" href="mailto:' + escapeHtml(c.email) + '">Email ' + escapeHtml(c.email) + '</a>');
   }
   if (typeof c.phone === 'string' && /^\+[0-9]{7,15}$/.test(c.phone)) {
     links.push('<a class="button button-secondary" href="tel:' + escapeHtml(c.phone) + '">Call ' + escapeHtml(c.phoneLabel || c.phone) + '</a>');
@@ -68,7 +73,7 @@ function paymentTimeline(value) {
     '<li><span class="pay-number">'+(index+1)+'</span><div><b>'+text(step.title)+'</b><p>'+text(step.when)+'</p></div><strong>'+text(step.amount)+'</strong></li>').join('');
   return '<section class="payment-card" id="payment"><p class="eyebrow">Payment milestones</p><h2>'+text(value.title)+'</h2><p>'+text(value.intro)+'</p><div class="payment-summary"><span>'+text(value.beforeLabel)+'</span><strong>'+text(value.beforeAmount)+'</strong></div><ol class="payment-rows">'+rows(value.milestones)+'</ol><div class="payment-total"><b>Total project price</b><strong>'+text(value.total)+'</strong></div>'+
     (Array.isArray(value.alternatives)?'<details class="payment-options"><summary>Payment schedule for website-only or apps-only</summary>'+value.alternatives.slice(0,3).map(a=>'<h3>'+text(a.title)+'</h3><ol class="payment-rows">'+rows(a.milestones)+'</ol><div class="payment-total"><b>Total</b><strong>'+text(a.total)+'</strong></div>').join('')+'</details>':'')+
-    '<p class="small-note">'+text(value.invoiceNote)+'</p><p class="small-note">'+text(value.releaseNote)+'</p></section>';
+    (value.stopNote?'<p class="onboarding-note">'+text(value.stopNote)+'</p>':'')+'<p class="small-note">'+text(value.invoiceNote)+'</p><p class="small-note">'+text(value.releaseNote)+'</p></section>';
 }
 
 function onboardingChecklist(value) {
@@ -81,19 +86,36 @@ function visualProposal(presentation, markdown) {
   const comparisons = Array.isArray(p.comparisons) ? p.comparisons.slice(0,8) : [];
   const packages = Array.isArray(p.packages) ? p.packages.slice(0,5) : [];
   const priorities = Array.isArray(p.priorities) ? p.priorities.slice(0,4) : [];
+  function visualImage(source, alt, width) {
+    const screenshot = safeImage(source);
+    if (!screenshot) return '';
+    const naturalWidth = Number.isInteger(width) && width >= 100 && width <= 2400 ? width : 880;
+    const id = 'zoom-' + (++zoomCounter);
+    return '<div class="zoom-figure" id="'+id+'"><a class="visual-zoom" href="#'+id+'-expanded" aria-label="Enlarge '+text(alt)+'"><img src="'+screenshot+'" alt="'+text(alt)+'" loading="lazy" decoding="async" width="'+naturalWidth+'"><span>Tap to enlarge ↗</span></a><div class="zoom-overlay" id="'+id+'-expanded" role="region" aria-label="Enlarged illustration"><a class="zoom-close button" href="#'+id+'">Close larger view</a><div class="zoom-scroll"><img src="'+screenshot+'" alt="'+text(alt)+'" loading="lazy" decoding="async" width="'+naturalWidth*2+'"></div></div></div>';
+  }
+  let zoomCounter=0;
   function evidence(card) {
-    // Only an embedded WebP supplied by the trusted project record. Never arbitrary URLs.
     const screenshot = safeImage(card.image);
     return '<figure class="evidence"><span class="visual-label">' + (screenshot ? 'Current experience · actual capture' : 'Current discovery · verified context') + '</span>' +
-      (screenshot ? '<img src="' + screenshot + '" alt="' + text(card.alt) + '" loading="lazy" decoding="async">' : '<p>' + text(card.evidence) + '</p>') +
+      (screenshot ? visualImage(screenshot,card.alt,card.displayWidth) : '<p>' + text(card.evidence) + '</p>') +
       '<figcaption>' + text(card.caption || card.evidence) + '</figcaption></figure>';
   }
+  function concept(card) {
+    const screenshot = safeImage(card.conceptImage);
+    return '<figure class="concept"><span class="visual-label">Design direction · mockup</span>' +
+      (screenshot ? visualImage(screenshot,card.conceptAlt,card.conceptDisplayWidth) : mockup(card.mock, p.art || {})) +
+      '<figcaption>'+text(card.conceptCaption)+'</figcaption></figure>';
+  }
+  function comparison(card) {
+    if (Array.isArray(card.pairs)) return card.pairs.slice(0,4).map(pair=>'<div class="visual-pair"><h4>'+text(pair.title)+'</h4><div class="compare-grid">'+evidence(pair)+concept(pair)+'</div></div>').join('');
+    return '<div class="compare-grid'+(card.conceptOnly?' concept-only':'')+'">'+(card.conceptOnly?'':evidence(card))+concept(card)+'</div>';
+  }
   return '<article class="proposal visual-proposal"><a class="back-link" href="/projects">← Projects</a><div class="pitch-hero"><p class="eyebrow">' + text(p.eyebrow) + '</p><h1>' + text(p.title) + '</h1><p class="pitch-lede">' + text(p.intro) + '</p>' +
-    '<div class="priority-grid">' + priorities.map((item,index)=>'<div><span>0'+(index+1)+'</span><b>'+text(item.title)+'</b><p>'+text(item.detail)+'</p></div>').join('') + '</div><a href="#investment" class="button">View investment ↓</a></div>' +
-    '<h2 class="pitch-heading">What I’d improve</h2>' + comparisons.map((card,index)=>'<section class="visual-card"><div class="visual-heading"><span class="visual-number">'+String(index+1).padStart(2,'0')+'</span><div><h3>'+text(card.title)+'</h3><p>'+text(card.summary)+'</p></div></div><div class="compare-grid">'+evidence(card)+'<figure class="concept"><span class="visual-label">Design direction · mockup</span>'+mockup(card.mock, p.art || {})+'<figcaption>'+text(card.conceptCaption)+'</figcaption></figure></div></section>').join('') +
+    '<div class="priority-grid">' + priorities.map((item,index)=>'<div><span>0'+(index+1)+'</span><b>'+text(item.title)+'</b><p>'+text(item.detail)+'</p></div>').join('') + '</div><div class="pitch-actions">'+(p.primaryAction?'<a href="#section-1" class="button">'+text(p.primaryAction)+'</a>':'')+'<a href="#investment" class="button'+(p.primaryAction?' button-secondary':'')+'">View investment ↓</a></div></div>' +
+    '<h2 class="pitch-heading">What I’d improve</h2>' + comparisons.map((card,index)=>'<section class="visual-card" id="section-'+(index+1)+'"><div class="visual-heading"><span class="visual-number">'+String(index+1).padStart(2,'0')+'</span><div><h3>'+text(card.title)+'</h3><p>'+text(card.summary)+'</p></div></div>'+comparison(card)+(card.note?'<p class="small-note">'+text(card.note)+'</p>':'')+'</section>').join('') +
     '<section class="investment" id="investment"><p class="eyebrow">Investment</p><h2>Choose your starting point.</h2><div class="package-grid">'+packages.map(item=>'<article class="package'+(item.highlight?' package-featured':'')+'"><h3>'+text(item.title)+'</h3><strong class="package-price">'+text(item.price)+'</strong><span>'+text(item.unit)+'</span><p>'+text(item.detail)+'</p></article>').join('')+'</div><p class="small-note">'+text(p.priceNote)+'</p></section>' + paymentTimeline(p.payments) + onboardingChecklist(p.onboarding) +
     '<section class="support-card"><p class="eyebrow">After launch</p><h2>'+text(p.supportTitle)+'</h2><p>'+text(p.supportIntro)+'</p><ul>'+ (Array.isArray(p.supportItems)?p.supportItems.slice(0,8).map(item=>'<li>'+text(item)+'</li>').join(''):'')+'</ul></section>' +
-    '<details class="scope-details"><summary>Full project scope, timeline and terms</summary><div class="scope-content">'+proposal(markdown)+'</div></details><div class="proposal-next"><p>'+text(p.closing)+'</p>'+contactLinks(p.contact)+'</div></article>';
+    '<details class="scope-details"><summary>Full project scope, timeline and terms</summary><div class="scope-content">'+proposal(markdown)+'</div></details><div class="proposal-next"><p>'+text(p.closing)+'</p>'+contactLinks(p.contact,p.discovery)+'</div></article>';
 }
 
 const headers = {
@@ -128,7 +150,14 @@ function handle(method, body, records) {
 
 function handler(req, res) {
   for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
-  const result = handle(req.method, req.body, process.env.CLIENT_PROJECTS_JSON);
+  let records = process.env.CLIENT_PROJECTS_JSON;
+  // Optional private high-resolution proposal asset bundle from a prebuilt deployment.
+  // This file must exist only inside the serverless function, never in static output or Git.
+  if (req.method === 'POST') {
+    try { records = readFileSync(join(__dirname, 'private-proposals.json'), 'utf8'); }
+    catch (error) { if (error.code !== 'ENOENT') records = null; }
+  }
+  const result = handle(req.method, req.body, records);
   if (result.status === 405) res.setHeader('Allow', 'GET, HEAD, POST');
   res.status(result.status).send(req.method === 'HEAD' ? '' : result.body);
 }
