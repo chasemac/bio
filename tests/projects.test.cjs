@@ -50,3 +50,23 @@ test('onboarding checklist remains gated and escapes project-specific instructio
  assert.doesNotMatch(body,/<img src=x/);
  assert.doesNotMatch(handle('GET',null,visual).body,/Shop platform/);
 });
+test('app-first sections, paired images, zoom, CTA and stop credit stay gated',()=>{
+ const data='data:image/webp;base64,AA==';
+ const visual=JSON.stringify([{code:'fixture',markdown:'# Terms',presentation:{
+   title:'App first',primaryAction:'See app',comparisons:[{title:'App',conceptOnly:true,conceptImage:data,conceptAlt:'Concept app',conceptDisplayWidth:390},
+   {title:'Search',pairs:[{title:'Listing',image:data,alt:'Real listing',conceptImage:data,conceptAlt:'Mockup listing',displayWidth:876,conceptDisplayWidth:876},
+   {title:'Products',image:data,alt:'Real products',conceptImage:data,conceptAlt:'Mockup products'}]}],
+   packages:[{title:'Apps'},{title:'Complete'},{title:'Website'}],
+   payments:{title:'Payment plan',milestones:[{title:'Start',amount:'$500'}],stopNote:'Refund or credit $500'},
+   contact:{email:'owner@example.test',phone:'+15550001234'},discovery:{label:'Start discovery',subject:'Start & discovery'}}}]);
+ const body=handle('POST',{code:'fixture'},visual).body;
+ assert.match(body,/href="#section-1"/);assert.match(body,/id="section-1"/);
+ assert.ok(body.indexOf('Concept app')<body.indexOf('Real listing'));
+ assert.ok(body.indexOf('Real listing')<body.indexOf('Mockup listing'));
+ assert.ok(body.indexOf('Listing')<body.indexOf('Products'));
+ assert.match(body,/href="#zoom-1-expanded"/);assert.match(body,/id="zoom-1-expanded"/);
+ assert.match(body,/Current experience · actual capture/);assert.match(body,/Design direction · mockup/);
+ assert.match(body,/Refund or credit \$500/);
+ assert.match(body,/mailto:owner@example.test\?subject=Start%20%26%20discovery/);
+ for(const r of [handle('GET',null,visual),handle('POST',{code:'wrong'},visual)]) assert.doesNotMatch(r.body,/Concept app|zoom-1-expanded|Real listing|Refund or credit|owner@example.test|data:image/);
+});
