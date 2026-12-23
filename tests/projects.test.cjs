@@ -70,3 +70,9 @@ test('app-first sections, paired images, zoom, CTA and stop credit stay gated',(
  assert.match(body,/mailto:owner@example.test\?subject=Start%20%26%20discovery/);
  for(const r of [handle('GET',null,visual),handle('POST',{code:'wrong'},visual)]) assert.doesNotMatch(r.body,/Concept app|zoom-1-expanded|Real listing|Refund or credit|owner@example.test|data:image/);
 });
+test('semantic mobile reflow of paired evidence remains gated and escapes values',()=>{
+ const img='data:image/webp;base64,AA==',visual=JSON.stringify([{code:'fixture',markdown:'# Terms',presentation:{sectionHeading:'Build and fix',comparisons:[{title:'Google',pairs:[{title:'Listing',image:img,alt:'Original',mobile:{type:'listing',brand:'<script>',address:'shop.example',title:'Readable result',description:'Text',image:'https://bad.example/a.png'},conceptImage:img,conceptMobile:{type:'products',items:[{title:'Product',seller:'Brand shop',price:'$12.99',image:img,alt:'Product'}]}}]}]}}]);
+ const r=handle('POST',{code:'fixture'},visual);
+ assert.match(r.body,/Build and fix/);assert.match(r.body,/mobile-listing/);assert.match(r.body,/mobile-products/);assert.match(r.body,/Readable result/);assert.match(r.body,/View original desktop image/);assert.match(r.body,/&lt;script&gt;/);assert.doesNotMatch(r.body,/<script>|https:\/\/bad\.example/);
+ for(const q of [handle('GET',null,visual),handle('POST',{code:'wrong'},visual)])assert.doesNotMatch(q.body,/Readable result|Brand shop|data:image/);
+});
