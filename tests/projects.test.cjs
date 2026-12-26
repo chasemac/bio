@@ -76,3 +76,91 @@ test('semantic mobile reflow of paired evidence remains gated and escapes values
  assert.match(r.body,/Build and fix/);assert.match(r.body,/mobile-listing/);assert.match(r.body,/mobile-products/);assert.match(r.body,/Readable result/);assert.match(r.body,/View original desktop image/);assert.match(r.body,/&lt;script&gt;/);assert.doesNotMatch(r.body,/<script>|https:\/\/bad\.example/);
  for(const q of [handle('GET',null,visual),handle('POST',{code:'wrong'},visual)])assert.doesNotMatch(q.body,/Readable result|Brand shop|data:image/);
 });
+
+const sessionSecret='a1'.repeat(32), nowSeconds=1800000000;
+function withSession(extra={}) { return {sessionSecret, nowSeconds, ...extra}; }
+function cookiePair(response) { return response.headers['Set-Cookie'].split(';')[0]; }
+test('valid POST redirects to a clean URL, then GET and refresh use only the signed project cookie',()=>{
+ const post=handle('POST',{code:'FiXtUrE'},records,withSession());
+ assert.equal(post.status,303);assert.equal(post.body,'');assert.equal(post.headers.Location,'/projects');
+ assert.match(post.headers['Set-Cookie'],/^__Secure-projects_session=v1\./);
+ for(const attr of ['Path=/projects','HttpOnly','Secure','SameSite=Lax','Max-Age=43200'])assert.ok(post.headers['Set-Cookie'].includes('; '+attr));
+ assert.doesNotMatch(post.headers['Set-Cookie'],/fixture|other/);
+ const cookie=cookiePair(post);
+ for(let i=0;i<2;i++){
+  const r=handle('GET',null,records,withSession({cookie}));
+  assert.equal(r.status,200);assert.match(r.body,/Confidential fixture/);
+  assert.doesNotMatch(r.body,/Different recipient/);assert.match(r.body,/href="\/projects\?switch=1"/);
+ }
+ assert.doesNotMatch(handle('GET',null,records,withSession()).body,/Confidential fixture/);
+});
+test('sessions cannot be forged, extended, reused after project removal or key rotation, or trusted without key',()=>{
+ const cookie=cookiePair(handle('POST',{code:'fixture'},records,withSession()));
+ const [prefix,expiry,id,sig]=cookie.split('.');
+ const flip=s=> (s[0]==='a'?'b':'a')+s.slice(1);
+ const others=[
+  withSession({cookie:prefix+'.'+expiry+'.'+id+'.'+flip(sig)}),
+  withSession({cookie:prefix+'.'+expiry+'.'+flip(id)+'.'+sig}),
+  withSession({cookie:prefix+'.'+(Number(expiry)+1)+'.'+id+'.'+sig}),
+  withSession({cookie,nowSeconds:nowSeconds+43200}),
+  withSession({cookie,sessionSecret:'b2'.repeat(32)}),
+  withSession({cookie,sessionSecret:undefined}),
+  withSession({cookie,sessionSecret:'weak'}),
+  withSession({cookie:cookie+'; '+cookie}),
+ ];
+ for(const opts of others)assert.doesNotMatch(handle('GET',null,records,opts).body,/Confidential fixture|Different recipient/);
+ assert.doesNotMatch(handle('GET',null,JSON.stringify([{code:'other',markdown:'# Different recipient'}]),withSession({cookie})).body,/Confidential fixture|Different recipient/);
+});
+test('another project cookie only grants the matching code, wrong code and switch project clear cookies',()=>{
+ const cookie=cookiePair(handle('POST',{code:'other'},records,withSession()));
+ const other=handle('GET',null,records,withSession({cookie}));
+ assert.match(other.body,/Different recipient/);assert.doesNotMatch(other.body,/Confidential fixture/);
+ const wrong=handle('POST',{code:'bad'},records,withSession({cookie}));
+ assert.equal(wrong.status,403);assert.match(wrong.headers['Set-Cookie'],/Max-Age=0/);assert.doesNotMatch(wrong.body,/Different recipient/);
+ const logout=handle('GET',null,records,withSession({cookie,switchProject:true}));
+ assert.match(logout.body,/Project code/);assert.match(logout.headers['Set-Cookie'],/Max-Age=0/);assert.doesNotMatch(logout.body,/Different recipient/);
+ assert.match(handle('POST',{code:'fixture'},records,withSession({sessionSecret:'short'})).body,/Confidential fixture/);
+ assert.equal(handle('PUT',null,records,withSession({cookie})).status,405);
+ assert.doesNotMatch(handle('HEAD',null,records,withSession({cookie})).body,/Different recipient/);
+});
+test('all five priority anchors are present and numbered, nested scope has one h1, primary captures decode eagerly',()=>{
+ const img='data:image/webp;base64,AA==';
+ const visual=JSON.stringify([{code:'fixture',markdown:'# Full terms\n## Scope',presentation:{title:'Project',priorities:Array.from({length:5},(_,i)=>({title:'Priority '+(i+1)})),comparisons:Array.from({length:5},(_,i)=>({title:'Area '+(i+1),image:img,alt:'Capture '+(i+1),conceptImage:img})),payments:{milestones:[{title:'Start',amount:'$500'}],stopNote:'Stop notice',alternatives:[{title:'Alternative'}]}}}]);
+ const body=handle('POST',{code:'fixture'},visual).body;
+ assert.match(body,/data-count="5"/);
+ for(let i=1;i<=5;i++){
+  assert.ok(body.includes('<span>0'+i+'</span><b><a href="#section-'+i+'">Priority '+i));
+  assert.ok(body.includes('id="section-'+i+'"'));
+ }
+ assert.equal((body.match(/<h1>/g)||[]).length,1);
+ assert.match(body,/<h2>Full terms<\/h2><section class="proposal-card"><h3>Scope<\/h3>/);
+ assert.match(body,/alt="Capture 5" loading="eager" decoding="sync"/);
+ assert.ok(body.indexOf('Stop notice')<body.indexOf('Payment schedule for website-only or apps-only'));
+});
+
+test('request adapter passes cookie and redirect headers, clears on switch and never returns HEAD bytes',()=>{
+ const handler=require('../api/projects.js');
+ const priorData=process.env.CLIENT_PROJECTS_JSON,priorKey=process.env.PROJECTS_SESSION_SECRET;
+ try{
+  process.env.CLIENT_PROJECTS_JSON=records;
+  process.env.PROJECTS_SESSION_SECRET=sessionSecret;
+  function request(method,body,cookie,query={}){
+   const result={headers:{}};
+   const res={setHeader(k,v){result.headers[k]=v;},status(code){result.status=code;return this;},send(html){result.body=html;}};
+   handler({method,body,headers:{cookie},query},res);return result;
+  }
+  const post=request('POST',{code:'fixture'});
+  assert.equal(post.status,303);assert.equal(post.headers.Location,'/projects');
+  assert.match(post.headers['Cache-Control'],/no-store/);
+  const cookie=cookiePair(post);
+  assert.match(request('GET',null,cookie).body,/Confidential fixture/);
+  assert.doesNotMatch(request('GET',null).body,/Confidential fixture/);
+  assert.equal(request('HEAD',null,cookie).body,'');
+  const logout=request('GET',null,cookie,{switch:'1'});
+  assert.match(logout.headers['Set-Cookie'],/Max-Age=0/);assert.match(logout.body,/Project code/);
+  assert.equal(request('PUT',null,cookie).headers.Allow,'GET, HEAD, POST');
+ }finally{
+  if(priorData===undefined)delete process.env.CLIENT_PROJECTS_JSON;else process.env.CLIENT_PROJECTS_JSON=priorData;
+  if(priorKey===undefined)delete process.env.PROJECTS_SESSION_SECRET;else process.env.PROJECTS_SESSION_SECRET=priorKey;
+ }
+});

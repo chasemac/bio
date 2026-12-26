@@ -34,6 +34,7 @@
 .priority-grid>div{padding:1rem;border-top:1px solid var(--line)}
 .priority-grid span{font-weight:700;color:var(--kicker);font-size:.8rem;display:block}
 .priority-grid b{display:block;font-size:1.05rem;margin-top:.3rem}
+.priority-grid b a{color:inherit;text-decoration:underline;text-underline-offset:.16em}
 .priority-grid p{font-size:.9rem;line-height:1.45;color:var(--muted);margin:.35rem 0}
 .pitch-heading,.investment h2,.support-card h2{font-size:clamp(1.8rem,4vw,2.7rem)}
 .visual-card{margin:1.25rem 0 2rem;border:1px solid var(--line);background:var(--bg-elevated);padding:clamp(1rem,4vw,1.7rem);border-radius:var(--radius)}
@@ -85,7 +86,8 @@
 .support-card li{padding-bottom:.35rem}
 .scope-details{border:1px solid var(--line);border-radius:1rem;background:var(--bg-elevated);padding:1rem}
 .scope-details summary{cursor:pointer;font-weight:700;color:var(--link);padding:.4rem}
-.scope-content h1{font-size:1.65rem}
+.scope-content>h2{font-size:1.65rem}
+.scope-content .proposal-card h3{font-size:clamp(1.65rem,4vw,2.4rem);margin:0 0 1rem}
 .scope-content .proposal-card{box-shadow:none}
 .visual-proposal .proposal-next{padding:1.4rem;border-top:1px solid var(--line)}
 @media(max-width:650px){.compare-grid,.package-grid{grid-template-columns:1fr}.priority-grid{grid-template-columns:1fr;gap:0}.priority-grid>div{padding:.6rem 0}.evidence img,.mock-frame{max-width:440px;margin-inline:auto}.mock-hero strong{font-size:1.8rem}.package-featured{order:-1}}
@@ -162,4 +164,16 @@
   .has-mobile-visual>.mobile-reflow,.has-mobile-visual .zoom-mobile-reflow{display:block}
   .zoom-scroll{width:100%}
   .zoom-mobile-reflow .mobile-visual{max-width:100%;margin-bottom:1rem}
+}
+
+/* Five priorities: make the final two cards a balanced row at wide widths.
+   A medium layout gives the fifth card its own full-width row. */
+@media(min-width:761px){
+  .priority-grid[data-count="5"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .priority-grid[data-count="5"]>div{grid-column:span 2}
+  .priority-grid[data-count="5"]>div:nth-child(n+4){grid-column:span 3}
+}
+@media(min-width:651px) and (max-width:760px){
+  .priority-grid[data-count="5"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .priority-grid[data-count="5"]>div:last-child{grid-column:1/-1}
 }
