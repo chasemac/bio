@@ -230,7 +230,10 @@ function handler(req, res) {
   // Read the private bundle only for a code attempt or a verified cookie.
   const key = sessionKey(options.sessionSecret);
   if (req.method === 'POST' || (req.method === 'GET' && !options.switchProject && readSession(key,options.cookie,Math.floor(Date.now()/1000)))) {
-    try { records = readFileSync(join(__dirname, 'private-proposals.json'), 'utf8'); }
+    // Vercel reads the bundle beside the handler; a Cloudflare Worker has no __dirname and
+    // keeps the same file as a private module at /bundle/api/private-proposals.json.
+    const bundle = typeof __dirname === 'string' ? join(__dirname, 'private-proposals.json') : '/bundle/api/private-proposals.json';
+    try { records = readFileSync(bundle, 'utf8'); }
     catch (error) { if (error.code !== 'ENOENT') records = null; }
   }
   const result = handle(req.method, req.body, records, options);
