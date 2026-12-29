@@ -1,0 +1,16 @@
+{
+  "name": "chase-bio",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-29",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none"
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "find_additional_modules": true,
+  "rules": [{ "type": "Text", "globs": ["api/private-proposals.json"], "fallthrough": true }]
+}
